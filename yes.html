@@ -1,0 +1,1307 @@
+import { useState, useEffect } from "react";
+
+const COLORS = {
+  bg: "#0F0F13",
+  surface: "#17171E",
+  card: "#1E1E28",
+  border: "#2A2A38",
+  accent: "#C8F55A",
+  accentDim: "rgba(200,245,90,0.12)",
+  text: "#F0F0F8",
+  textMuted: "#7A7A96",
+  textDim: "#3A3A52",
+  school: "#7B8FF5",
+  work: "#F5A057",
+  personal: "#C8F55A",
+  rest: "#7BD4F5",
+  health: "#F57BB3",
+  danger: "#F57B7B",
+};
+
+const CATEGORIES = {
+  school: { label: "School", color: COLORS.school },
+  work: { label: "Work", color: COLORS.work },
+  personal: { label: "Personal", color: COLORS.personal },
+  rest: { label: "Rest", color: COLORS.rest },
+  health: { label: "Health", color: COLORS.health },
+};
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = [
+  "January","February","March","April","May","June",
+  "July","August","September","October","November","December"
+];
+
+const BUILT_IN_PRESETS = [
+  {
+    id: "clinical-day",
+    name: "Clinical Day",
+    emoji: "🏥",
+    description: "12-hour hospital shift routine",
+    color: "#7B8FF5",
+    builtIn: true,
+    tasks: [
+      { title: "Wake up & wash up", time: "04:30", duration: 20, category: "health" },
+      { title: "Prep clinical bag & uniform", time: "04:50", duration: 20, category: "school" },
+      { title: "Quick breakfast", time: "05:10", duration: 20, category: "health" },
+      { title: "Commute to hospital", time: "05:30", duration: 30, category: "rest" },
+      { title: "Pre-shift briefing & endorsement", time: "06:00", duration: 30, category: "school" },
+      { title: "Patient assessment rounds", time: "06:30", duration: 90, category: "school" },
+      { title: "Medication administration", time: "08:00", duration: 60, category: "school" },
+      { title: "Charting & documentation", time: "09:00", duration: 60, category: "school" },
+      { title: "Lunch break", time: "12:00", duration: 30, category: "rest" },
+      { title: "Afternoon rounds", time: "12:30", duration: 90, category: "school" },
+      { title: "End-of-shift endorsement", time: "17:30", duration: 30, category: "school" },
+      { title: "Decompress & review notes", time: "19:00", duration: 30, category: "personal" },
+      { title: "Wind down & sleep", time: "21:00", duration: 30, category: "rest" },
+    ],
+  },
+  {
+    id: "study-day",
+    name: "Study Day",
+    emoji: "📚",
+    description: "Focused nursing review session",
+    color: "#F5A057",
+    builtIn: true,
+    tasks: [
+      { title: "Morning stretch", time: "07:00", duration: 15, category: "health" },
+      { title: "Breakfast & coffee", time: "07:15", duration: 20, category: "health" },
+      { title: "Review lecture notes", time: "08:00", duration: 90, category: "school" },
+      { title: "Practice NCLEX questions", time: "09:30", duration: 60, category: "school" },
+      { title: "Short break & snack", time: "10:30", duration: 15, category: "rest" },
+      { title: "Anatomy & pharmacology review", time: "10:45", duration: 90, category: "school" },
+      { title: "Lunch & walk", time: "12:15", duration: 45, category: "health" },
+      { title: "Case study practice", time: "13:00", duration: 90, category: "school" },
+      { title: "Flashcard review", time: "14:30", duration: 60, category: "school" },
+      { title: "Break — no screens", time: "15:30", duration: 30, category: "rest" },
+      { title: "Group study or office hours", time: "16:00", duration: 60, category: "school" },
+      { title: "Summarize & plan tomorrow", time: "17:00", duration: 20, category: "personal" },
+      { title: "Evening wind-down", time: "21:00", duration: 30, category: "rest" },
+    ],
+  },
+  {
+    id: "weekend",
+    name: "Weekend Routine",
+    emoji: "🌿",
+    description: "Rest, recharge & light prep",
+    color: "#7BD4F5",
+    builtIn: true,
+    tasks: [
+      { title: "Sleep in & slow wake up", time: "08:30", duration: 30, category: "rest" },
+      { title: "Journaling & coffee", time: "09:00", duration: 20, category: "personal" },
+      { title: "Light workout or walk", time: "09:30", duration: 45, category: "health" },
+      { title: "Brunch", time: "10:30", duration: 30, category: "health" },
+      { title: "Personal errands", time: "11:30", duration: 60, category: "personal" },
+      { title: "Light study review (optional)", time: "13:00", duration: 60, category: "school" },
+      { title: "Nap or rest", time: "14:00", duration: 45, category: "rest" },
+      { title: "Creative time / hobbies", time: "15:30", duration: 90, category: "personal" },
+      { title: "Meal prep for the week", time: "19:30", duration: 60, category: "health" },
+      { title: "Plan next week", time: "20:30", duration: 20, category: "personal" },
+      { title: "Skincare & wind down", time: "21:00", duration: 30, category: "health" },
+    ],
+  },
+  {
+    id: "post-shift",
+    name: "Post-Shift Recovery",
+    emoji: "💤",
+    description: "After a long clinical shift",
+    color: "#F57BB3",
+    builtIn: true,
+    tasks: [
+      { title: "Arrive home & change", time: "19:00", duration: 15, category: "personal" },
+      { title: "Light meal", time: "19:15", duration: 30, category: "health" },
+      { title: "Hot shower", time: "19:45", duration: 20, category: "health" },
+      { title: "Gentle stretching", time: "20:05", duration: 15, category: "health" },
+      { title: "Decompress — no studying", time: "20:20", duration: 40, category: "rest" },
+      { title: "Wind down & sleep", time: "21:00", duration: 30, category: "rest" },
+    ],
+  },
+];
+
+function timeToMinutes(t) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function minutesToTime(mins) {
+  const h = Math.floor(mins / 60) % 24;
+  const m = mins % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function formatDuration(min) {
+  if (min < 60) return `${min}m`;
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+// ─── Icons ─────────────────────────────────────────────────────────────────────
+function CheckIcon({ done, color, size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 22 22" fill="none">
+      <circle cx="11" cy="11" r="10" stroke={done ? color : COLORS.border} strokeWidth="1.5" fill={done ? color : "none"} />
+      {done && <path d="M6.5 11.5l3 3 6-6" stroke={COLORS.bg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
+    </svg>
+  );
+}
+
+function PlusIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none">
+      <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function XIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function RepeatIcon() {
+  return (
+    <svg width={13} height={13} viewBox="0 0 14 14" fill="none">
+      <path d="M2 5h8a2 2 0 012 2v1M12 9H4a2 2 0 01-2-2V6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M10 3l2 2-2 2M4 11l-2-2 2-2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function HomeIcon() {
+  return (
+    <svg width={20} height={20} viewBox="0 0 20 20" fill="none">
+      <path d="M3 9.5L10 3l7 6.5V17a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M7 18v-6h6v6" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function CalIcon() {
+  return (
+    <svg width={20} height={20} viewBox="0 0 20 20" fill="none">
+      <rect x="2" y="3" width="16" height="15" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M6 1v4M14 1v4M2 8h16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PresetsTabIcon() {
+  return (
+    <svg width={20} height={20} viewBox="0 0 20 20" fill="none">
+      <path d="M4 6h12M4 10h8M4 14h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function EditIcon() {
+  return (
+    <svg width={15} height={15} viewBox="0 0 20 20" fill="none">
+      <path d="M13 3l2 2-9 9H4v-2l9-9z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg width={15} height={15} viewBox="0 0 20 20" fill="none">
+      <path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ChevronIcon({ down, size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" fill="none" style={{ transform: down ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.2s" }}>
+      <path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function BlockIcon({ size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" fill="none">
+      <rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+// ─── Main App ──────────────────────────────────────────────────────────────────
+export default function App() {
+  const [view, setView] = useState("home");
+  const [tasks, setTasks] = useState([]);
+  const [activePreset, setActivePreset] = useState(null);
+  const [customPresets, setCustomPresets] = useState([]);
+  const [today] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [calView, setCalView] = useState("week");
+  const [showTaskModal, setShowTaskModal] = useState(false);
+  const [editTask, setEditTask] = useState(null);
+  const [newTask, setNewTask] = useState({ title: "", time: "08:00", duration: 30, category: "personal", recurring: false, days: [] });
+  const [showPresetPicker, setShowPresetPicker] = useState(false);
+  const [showPresetBuilder, setShowPresetBuilder] = useState(false);
+  const [editPreset, setEditPreset] = useState(null);
+  const [presetDetail, setPresetDetail] = useState(null);
+  const [mounted, setMounted] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [showBlockModal, setShowBlockModal] = useState(false);
+  const [editBlock, setEditBlock] = useState(null);
+  const [newBlock, setNewBlock] = useState({ title: "", time: "08:00", category: "personal" });
+  const [collapsedBlocks, setCollapsedBlocks] = useState({});
+  const [addSubtaskToBlock, setAddSubtaskToBlock] = useState(null);
+  const [showAddItemChoice, setShowAddItemChoice] = useState(false);
+
+  useEffect(() => { setTimeout(() => setMounted(true), 50); }, []);
+
+  function showToast(msg) {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2200);
+  }
+
+  const allPresets = [...BUILT_IN_PRESETS, ...customPresets];
+
+  const todayTasks = [...tasks]
+    .filter(t => !t.recurring || t.days.includes(today.getDay()))
+    .sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+
+  function countAllTasks(items) {
+    let total = 0, done = 0;
+    items.forEach(t => {
+      if (t.isBlock) {
+        (t.subtasks || []).forEach(st => { total++; if (st.done) done++; });
+      } else {
+        total++;
+        if (t.done) done++;
+      }
+    });
+    return { total, done };
+  }
+
+  const { total: totalCount, done: completedCount } = countAllTasks(todayTasks);
+  const progress = totalCount ? completedCount / totalCount : 0;
+
+  function toggleTask(id) {
+    setTasks(p => p.map(t => t.id === id ? { ...t, done: !t.done } : t));
+  }
+
+  function toggleSubtask(blockId, subtaskId) {
+    setTasks(p => p.map(t => t.id === blockId
+      ? { ...t, subtasks: (t.subtasks || []).map(st => st.id === subtaskId ? { ...st, done: !st.done } : st) }
+      : t
+    ));
+  }
+
+  function toggleBlockCollapse(blockId) {
+    setCollapsedBlocks(p => ({ ...p, [blockId]: !p[blockId] }));
+  }
+
+  function openAdd() { setShowAddItemChoice(true); }
+
+  function openAddTask() {
+    setShowAddItemChoice(false);
+    setEditTask(null);
+    setNewTask({ title: "", time: "08:00", duration: 30, category: "personal", recurring: false, days: [] });
+    setShowTaskModal(true);
+  }
+
+  function openAddBlock() {
+    setShowAddItemChoice(false);
+    setEditBlock(null);
+    setNewBlock({ title: "", time: "08:00", category: "personal" });
+    setShowBlockModal(true);
+  }
+
+  function openEdit(task) {
+    if (task.isBlock) {
+      setEditBlock(task);
+      setNewBlock({ ...task });
+      setShowBlockModal(true);
+    } else {
+      setEditTask(task);
+      setNewTask({ ...task });
+      setShowTaskModal(true);
+    }
+  }
+
+  function saveTask() {
+    if (!newTask.title.trim()) return;
+    if (editTask) setTasks(p => p.map(t => t.id === editTask.id ? { ...newTask, id: editTask.id } : t));
+    else setTasks(p => [...p, { ...newTask, id: Date.now(), done: false }]);
+    setShowTaskModal(false);
+  }
+
+  function deleteTask(id) { setTasks(p => p.filter(t => t.id !== id)); setShowTaskModal(false); }
+
+  function saveBlock() {
+    if (!newBlock.title.trim()) return;
+    if (editBlock) {
+      setTasks(p => p.map(t => t.id === editBlock.id ? { ...newBlock, id: editBlock.id, isBlock: true, subtasks: editBlock.subtasks || [] } : t));
+    } else {
+      setTasks(p => [...p, { ...newBlock, id: Date.now(), isBlock: true, subtasks: [] }]);
+    }
+    setShowBlockModal(false);
+  }
+
+  function deleteBlock(id) { setTasks(p => p.filter(t => t.id !== id)); setShowBlockModal(false); }
+
+  function addSubtaskToBlockFn(blockId, subtask) {
+    setTasks(p => p.map(t => t.id === blockId
+      ? { ...t, subtasks: [...(t.subtasks || []), { ...subtask, id: Date.now(), done: false }] }
+      : t
+    ));
+    setAddSubtaskToBlock(null);
+  }
+
+  function deleteSubtask(blockId, subtaskId) {
+    setTasks(p => p.map(t => t.id === blockId
+      ? { ...t, subtasks: (t.subtasks || []).filter(st => st.id !== subtaskId) }
+      : t
+    ));
+  }
+
+  function applyPreset(preset) {
+    const newTasks = preset.tasks.map((t, i) => ({ ...t, id: Date.now() + i, done: false, recurring: false, days: [] }));
+    setTasks(newTasks);
+    setActivePreset(preset);
+    setShowPresetPicker(false);
+    setPresetDetail(null);
+    showToast(`"${preset.name}" applied!`);
+    setView("home");
+  }
+
+  function saveCustomPreset(preset) {
+    if (preset.id) setCustomPresets(p => p.map(x => x.id === preset.id ? preset : x));
+    else setCustomPresets(p => [...p, { ...preset, id: `custom-${Date.now()}`, builtIn: false }]);
+    setShowPresetBuilder(false);
+    setEditPreset(null);
+    showToast("Preset saved!");
+  }
+
+  function deleteCustomPreset(id) {
+    setCustomPresets(p => p.filter(x => x.id !== id));
+    if (activePreset?.id === id) setActivePreset(null);
+    showToast("Preset deleted");
+  }
+
+  function clearRoutine() { setTasks([]); setActivePreset(null); setShowPresetPicker(false); }
+
+  const greetHour = today.getHours();
+  const greeting = greetHour < 12 ? "Good morning" : greetHour < 17 ? "Good afternoon" : "Good evening";
+
+  return (
+    <div style={{ background: COLORS.bg, minHeight: "100vh", maxWidth: 430, margin: "0 auto", fontFamily: "'DM Sans', sans-serif", color: COLORS.text, position: "relative", overflowX: "hidden" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        ::-webkit-scrollbar { display: none; }
+        input, select, textarea { font-family: 'DM Sans', sans-serif; }
+        .task-card { transition: transform 0.15s, opacity 0.15s; cursor: pointer; }
+        .task-card:active { transform: scale(0.98); opacity: 0.85; }
+        .check-btn { cursor: pointer; transition: transform 0.15s; }
+        .check-btn:active { transform: scale(0.85); }
+        .fade-in { opacity: 0; transform: translateY(10px); animation: fadeUp 0.35s ease forwards; }
+        @keyframes fadeUp { to { opacity:1; transform:translateY(0); } }
+        .s1{animation-delay:.04s}.s2{animation-delay:.08s}.s3{animation-delay:.12s}.s4{animation-delay:.16s}.s5{animation-delay:.20s}.s6{animation-delay:.24s}.s7{animation-delay:.28s}.s8{animation-delay:.32s}
+        .modal-bg { animation: mbIn 0.2s ease; }
+        @keyframes mbIn { from{opacity:0}to{opacity:1} }
+        .modal-sheet { animation: sheetUp 0.28s cubic-bezier(0.34,1.4,0.64,1); }
+        @keyframes sheetUp { from{transform:translateY(50px);opacity:0}to{transform:translateY(0);opacity:1} }
+        input:focus, select:focus { outline: none; border-color: ${COLORS.accent} !important; }
+        .pill { transition: opacity 0.15s; }
+        .pill:active { opacity: 0.8; }
+        .preset-card { transition: transform 0.15s; cursor: pointer; }
+        .preset-card:active { transform: scale(0.97); }
+        .nav-btn { transition: color 0.2s; }
+        .fab { transition: transform 0.15s, box-shadow 0.15s; }
+        .fab:active { transform: scale(0.92); }
+        .toast { animation: toastIn 0.25s ease, toastOut 0.3s ease 1.9s forwards; }
+        @keyframes toastIn { from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)} }
+        @keyframes toastOut { to{opacity:0;transform:translateY(10px)} }
+        .icon-btn { transition: background 0.15s; cursor: pointer; }
+        .icon-btn:hover { opacity: 0.75; }
+        button { cursor: pointer; }
+        .block-subtasks { overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.25s; }
+        .subtask-row { transition: transform 0.15s, opacity 0.15s; cursor: pointer; }
+        .subtask-row:active { transform: scale(0.98); opacity: 0.8; }
+        .choice-card { transition: transform 0.15s, background 0.15s; cursor: pointer; }
+        .choice-card:active { transform: scale(0.96); }
+      `}</style>
+
+      {/* HEADER */}
+      <div style={{ padding: "52px 24px 0", opacity: mounted ? 1 : 0, transition: "opacity 0.4s" }}>
+        {view === "home" && (
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+              <div>
+                <p style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 3, letterSpacing: "0.05em" }}>
+                  {DAYS[today.getDay()]}, {MONTHS[today.getMonth()]} {today.getDate()}
+                </p>
+                <h1 style={{ fontFamily: "'Syne', sans-serif", fontSize: 27, fontWeight: 800, color: COLORS.text }}>
+                  {greeting} ✦
+                </h1>
+              </div>
+              <button onClick={() => setShowPresetPicker(true)} className="pill" style={{
+                background: activePreset ? `${activePreset.color}22` : COLORS.card,
+                border: `1.5px solid ${activePreset ? activePreset.color : COLORS.border}`,
+                borderRadius: 14, padding: "7px 12px",
+                display: "flex", alignItems: "center", gap: 6,
+                color: activePreset ? activePreset.color : COLORS.textMuted,
+                fontSize: 12, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", whiteSpace: "nowrap",
+              }}>
+                <span style={{ fontSize: 15 }}>{activePreset ? activePreset.emoji : "✦"}</span>
+                <span>{activePreset ? activePreset.name : "Set routine"}</span>
+              </button>
+            </div>
+            <div style={{ marginTop: 18 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, color: COLORS.textMuted }}>{completedCount} of {totalCount} done</span>
+                <span style={{ fontSize: 12, color: COLORS.accent, fontWeight: 600 }}>{Math.round(progress * 100)}%</span>
+              </div>
+              <div style={{ height: 4, background: COLORS.border, borderRadius: 4, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${progress * 100}%`, background: COLORS.accent, borderRadius: 4, transition: "width 0.4s" }} />
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 7, marginTop: 12, flexWrap: "wrap" }}>
+              {Object.entries(CATEGORIES).map(([key, cat]) => (
+                <div key={key} style={{ display: "flex", alignItems: "center", gap: 4, background: COLORS.card, borderRadius: 8, padding: "4px 8px" }}>
+                  <div style={{ width: 6, height: 6, borderRadius: 3, background: cat.color }} />
+                  <span style={{ fontSize: 10, color: COLORS.textMuted }}>{cat.label}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        {view === "calendar" && (
+          <div>
+            <h1 style={{ fontFamily: "'Syne', sans-serif", fontSize: 27, fontWeight: 800 }}>Calendar</h1>
+            <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+              {["week", "month"].map(v => (
+                <button key={v} className="pill" onClick={() => setCalView(v)} style={{
+                  background: calView === v ? COLORS.accent : COLORS.card,
+                  color: calView === v ? COLORS.bg : COLORS.textMuted,
+                  border: "none", borderRadius: 20, padding: "7px 16px",
+                  fontSize: 13, fontWeight: 600, fontFamily: "'DM Sans', sans-serif",
+                }}>{v.charAt(0).toUpperCase() + v.slice(1)}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {view === "presets" && (
+          <div>
+            <h1 style={{ fontFamily: "'Syne', sans-serif", fontSize: 27, fontWeight: 800 }}>Routines</h1>
+            <p style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 4 }}>Pick a preset or build your own.</p>
+          </div>
+        )}
+      </div>
+
+      {/* CONTENT */}
+      <div style={{ padding: "20px 24px 130px", overflowY: "auto", maxHeight: "calc(100vh - 80px)" }}>
+        {view === "home" && (
+          totalCount === 0 && tasks.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "60px 0" }}>
+              <div style={{ fontSize: 44, marginBottom: 14 }}>✦</div>
+              <p style={{ fontSize: 16, color: COLORS.textMuted, marginBottom: 6 }}>No routine set</p>
+              <p style={{ fontSize: 13, color: COLORS.textDim, marginBottom: 24 }}>Apply a preset or add tasks manually.</p>
+              <button onClick={() => setShowPresetPicker(true)} style={{
+                background: COLORS.accent, color: COLORS.bg, border: "none",
+                borderRadius: 14, padding: "12px 24px", fontSize: 14, fontWeight: 600, fontFamily: "'DM Sans', sans-serif",
+              }}>Browse presets</button>
+            </div>
+          ) : (
+            <div style={{ position: "relative" }}>
+              <div style={{ position: "absolute", left: 39, top: 0, bottom: 0, width: 1, background: COLORS.border }} />
+              {todayTasks.map((task, i) => {
+                if (task.isBlock) {
+                  return (
+                    <BlockCard
+                      key={task.id}
+                      block={task}
+                      index={i}
+                      collapsed={!!collapsedBlocks[task.id]}
+                      onToggleCollapse={() => toggleBlockCollapse(task.id)}
+                      onEdit={() => openEdit(task)}
+                      onToggleSubtask={(stId) => toggleSubtask(task.id, stId)}
+                      onAddSubtask={() => setAddSubtaskToBlock(task.id)}
+                      onDeleteSubtask={(stId) => deleteSubtask(task.id, stId)}
+                    />
+                  );
+                }
+                const cat = CATEGORIES[task.category] || CATEGORIES.personal;
+                return (
+                  <div key={task.id} className={`fade-in s${Math.min(i + 1, 8)} task-card`}
+                    style={{ display: "flex", gap: 14, marginBottom: 10 }} onClick={() => openEdit(task)}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 26, flexShrink: 0 }}>
+                      <span style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 500, marginBottom: 4 }}>{task.time}</span>
+                      <div style={{ width: 8, height: 8, borderRadius: "50%", zIndex: 1, background: cat.color, border: `2px solid ${COLORS.bg}` }} />
+                    </div>
+                    <div style={{ flex: 1, background: task.done ? COLORS.surface : COLORS.card, borderRadius: 14, padding: "12px 14px", display: "flex", alignItems: "center", gap: 10, border: `1px solid ${task.done ? COLORS.border : "transparent"}` }}>
+                      <div style={{ flex: 1 }}>
+                        <p style={{ fontSize: 14, fontWeight: 500, textDecoration: task.done ? "line-through" : "none", color: task.done ? COLORS.textMuted : COLORS.text }}>{task.title}</p>
+                        <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
+                          <span style={{ fontSize: 11, color: COLORS.textMuted }}>{formatDuration(task.duration)}</span>
+                          {task.recurring && <span style={{ color: COLORS.textDim, display: "flex" }}><RepeatIcon /></span>}
+                          <span style={{ fontSize: 10, color: cat.color, background: `${cat.color}18`, padding: "2px 6px", borderRadius: 6 }}>{cat.label}</span>
+                        </div>
+                      </div>
+                      <div className="check-btn" onClick={e => { e.stopPropagation(); toggleTask(task.id); }}>
+                        <CheckIcon done={task.done} color={cat.color} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        )}
+        {view === "calendar" && (
+          <CalendarView tasks={tasks} calView={calView} selectedDate={selectedDate} setSelectedDate={setSelectedDate} today={today} openEdit={openEdit} />
+        )}
+        {view === "presets" && (
+          <PresetsView
+            allPresets={allPresets} activePreset={activePreset}
+            onApply={applyPreset} onDetail={setPresetDetail}
+            onNew={() => { setEditPreset(null); setShowPresetBuilder(true); }}
+            onEdit={p => { setEditPreset(p); setShowPresetBuilder(true); }}
+            onDelete={deleteCustomPreset}
+          />
+        )}
+      </div>
+
+      {/* FAB */}
+      {view === "home" && (
+        <div style={{ position: "fixed", bottom: 88, right: 24, zIndex: 50 }}>
+          <button className="fab" onClick={openAdd} style={{ width: 54, height: 54, borderRadius: 18, background: COLORS.accent, border: "none", color: COLORS.bg, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 20px rgba(200,245,90,0.3)" }}>
+            <PlusIcon size={22} />
+          </button>
+        </div>
+      )}
+
+      {/* NAV */}
+      <div style={{ position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 430, background: COLORS.surface, borderTop: `1px solid ${COLORS.border}`, display: "flex", padding: "12px 0 24px", zIndex: 40 }}>
+        {[
+          { id: "home", label: "Today", icon: <HomeIcon /> },
+          { id: "calendar", label: "Calendar", icon: <CalIcon /> },
+          { id: "presets", label: "Routines", icon: <PresetsTabIcon /> },
+        ].map(tab => {
+          const active = view === tab.id;
+          return (
+            <button key={tab.id} className="nav-btn" onClick={() => setView(tab.id)} style={{ flex: 1, background: "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, color: active ? COLORS.accent : COLORS.textMuted, fontFamily: "'DM Sans', sans-serif" }}>
+              {tab.icon}
+              <span style={{ fontSize: 10, fontWeight: active ? 600 : 400, letterSpacing: "0.03em" }}>{tab.label}</span>
+              {active && <div style={{ width: 4, height: 4, borderRadius: 2, background: COLORS.accent }} />}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ADD ITEM CHOICE MODAL */}
+      {showAddItemChoice && (
+        <div className="modal-bg" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 100, display: "flex", alignItems: "flex-end" }}
+          onClick={() => setShowAddItemChoice(false)}>
+          <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: "24px 24px 0 0", padding: "16px 20px 40px", width: "100%", maxWidth: 430, margin: "0 auto" }}>
+            <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.border, margin: "0 auto 20px" }} />
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 19, fontWeight: 700, marginBottom: 6 }}>Add to today</h2>
+            <p style={{ fontSize: 13, color: COLORS.textMuted, marginBottom: 20 }}>Choose what to add.</p>
+            <div style={{ display: "flex", gap: 12 }}>
+              <div className="choice-card" onClick={openAddTask} style={{ flex: 1, background: COLORS.card, borderRadius: 16, padding: "20px 16px", border: `1.5px solid ${COLORS.border}` }}>
+                <div style={{ fontSize: 28, marginBottom: 10 }}>✓</div>
+                <p style={{ fontSize: 14, fontWeight: 600, color: COLORS.text, marginBottom: 4 }}>Task</p>
+                <p style={{ fontSize: 12, color: COLORS.textMuted }}>A single item in your timeline.</p>
+              </div>
+              <div className="choice-card" onClick={openAddBlock} style={{ flex: 1, background: COLORS.card, borderRadius: 16, padding: "20px 16px", border: `1.5px solid ${COLORS.accent}` }}>
+                <div style={{ fontSize: 28, marginBottom: 10 }}>⊞</div>
+                <p style={{ fontSize: 14, fontWeight: 600, color: COLORS.accent, marginBottom: 4 }}>Block</p>
+                <p style={{ fontSize: 12, color: COLORS.textMuted }}>Group of tasks that expand.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODALS */}
+      {showTaskModal && (
+        <TaskModal
+          task={newTask} setTask={setNewTask}
+          onSave={saveTask}
+          onDelete={editTask ? () => deleteTask(editTask.id) : null}
+          onClose={() => setShowTaskModal(false)}
+          isEdit={!!editTask}
+        />
+      )}
+      {showPresetPicker && (
+        <PresetPickerModal
+          presets={allPresets} activePreset={activePreset}
+          onApply={applyPreset} onDetail={setPresetDetail}
+          onClose={() => setShowPresetPicker(false)}
+          onClear={clearRoutine}
+        />
+      )}
+      {presetDetail && (
+        <PresetDetailModal
+          preset={presetDetail}
+          onApply={() => applyPreset(presetDetail)}
+          onClose={() => setPresetDetail(null)}
+        />
+      )}
+      {showPresetBuilder && (
+        <PresetBuilderModal
+          initial={editPreset}
+          onSave={saveCustomPreset}
+          onClose={() => { setShowPresetBuilder(false); setEditPreset(null); }}
+        />
+      )}
+      {showBlockModal && (
+        <BlockModal
+          block={newBlock} setBlock={setNewBlock}
+          onSave={saveBlock}
+          onDelete={editBlock ? () => deleteBlock(editBlock.id) : null}
+          onClose={() => setShowBlockModal(false)}
+          isEdit={!!editBlock}
+        />
+      )}
+      {addSubtaskToBlock != null && (
+        <AddSubtaskModal
+          onSave={(st) => addSubtaskToBlockFn(addSubtaskToBlock, st)}
+          onClose={() => setAddSubtaskToBlock(null)}
+          blockTime={tasks.find(t => t.id === addSubtaskToBlock)?.time || "08:00"}
+        />
+      )}
+
+      {/* TOAST */}
+      {toast && (
+        <div className="toast" style={{ position: "fixed", bottom: 100, left: "50%", transform: "translateX(-50%)", background: COLORS.accent, color: COLORS.bg, padding: "10px 20px", borderRadius: 20, fontSize: 13, fontWeight: 600, zIndex: 200, whiteSpace: "nowrap" }}>
+          ✓ {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Block Card ────────────────────────────────────────────────────────────────
+function BlockCard({ block, index, collapsed, onToggleCollapse, onEdit, onToggleSubtask, onAddSubtask, onDeleteSubtask }) {
+  const subtasks = block.subtasks || [];
+  const doneSubs = subtasks.filter(st => st.done).length;
+  const totalSubs = subtasks.length;
+  const blockProgress = totalSubs ? doneSubs / totalSubs : 0;
+  const cat = CATEGORIES[block.category] || CATEGORIES.personal;
+  const blockColor = cat.color;
+  const totalDuration = subtasks.reduce((acc, st) => acc + (st.duration || 0), 0);
+
+  return (
+    <div className={`fade-in s${Math.min(index + 1, 8)}`} style={{ display: "flex", gap: 14, marginBottom: 10 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 26, flexShrink: 0 }}>
+        <span style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 500, marginBottom: 4 }}>{block.time}</span>
+        <div style={{ width: 10, height: 10, borderRadius: 3, zIndex: 1, background: blockColor, border: `2px solid ${COLORS.bg}` }} />
+        {!collapsed && totalSubs > 0 && (
+          <div style={{ width: 1, flex: 1, background: `${blockColor}44`, marginTop: 4, minHeight: 20 }} />
+        )}
+      </div>
+      <div style={{ flex: 1 }}>
+        {/* Block header */}
+        <div
+          style={{ background: `${blockColor}14`, borderRadius: collapsed ? 14 : "14px 14px 0 0", padding: "12px 14px", cursor: "pointer" }}
+          onClick={onToggleCollapse}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
+              <span style={{ color: blockColor, display: "flex", flexShrink: 0 }}><BlockIcon size={14} /></span>
+              <p style={{ fontSize: 14, fontWeight: 600, color: COLORS.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{block.title}</p>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+              {totalSubs > 0 && (
+                <span style={{ fontSize: 11, color: blockColor, fontWeight: 600, background: `${blockColor}18`, padding: "2px 7px", borderRadius: 8 }}>
+                  {doneSubs}/{totalSubs}
+                </span>
+              )}
+              <div onClick={e => { e.stopPropagation(); onEdit(); }} style={{ color: COLORS.textMuted, cursor: "pointer", display: "flex" }}>
+                <EditIcon />
+              </div>
+              <span style={{ color: COLORS.textMuted }}><ChevronIcon down={!collapsed} size={14} /></span>
+            </div>
+          </div>
+          <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 10 }}>
+            {totalSubs > 0 ? (
+              <div style={{ flex: 1, height: 3, background: `${blockColor}22`, borderRadius: 3, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${blockProgress * 100}%`, background: blockColor, transition: "width 0.3s" }} />
+              </div>
+            ) : (
+              <div style={{ flex: 1 }} />
+            )}
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              {totalDuration > 0 && <span style={{ fontSize: 11, color: COLORS.textMuted }}>{formatDuration(totalDuration)}</span>}
+              <span style={{ fontSize: 10, color: blockColor, background: `${blockColor}18`, padding: "2px 6px", borderRadius: 6 }}>{cat.label}</span>
+            </div>
+          </div>
+        </div>
+        {/* Subtasks */}
+        <div className="block-subtasks" style={{ maxHeight: collapsed ? 0 : 9999, opacity: collapsed ? 0 : 1 }}>
+          <div style={{ background: COLORS.card, borderRadius: "0 0 14px 14px", border: `1.5px solid ${COLORS.border}`, borderTop: "none" }}>
+            {subtasks.map((st) => {
+              const stCat = CATEGORIES[st.category] || CATEGORIES.personal;
+              return (
+                <div key={st.id} className="subtask-row" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderBottom: `1px solid ${COLORS.border}` }}>
+                  <div className="check-btn" onClick={() => onToggleSubtask(st.id)} style={{ flexShrink: 0 }}>
+                    <CheckIcon done={st.done} color={stCat.color} size={20} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontSize: 13, fontWeight: 500, color: st.done ? COLORS.textMuted : COLORS.text, textDecoration: st.done ? "line-through" : "none" }}>{st.title}</p>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 2 }}>
+                      <span style={{ fontSize: 10, color: COLORS.textDim }}>{st.time}</span>
+                      <span style={{ fontSize: 10, color: COLORS.textMuted }}>{formatDuration(st.duration)}</span>
+                      <span style={{ fontSize: 9, color: stCat.color, background: `${stCat.color}18`, padding: "1px 5px", borderRadius: 5 }}>{stCat.label}</span>
+                    </div>
+                  </div>
+                  <button className="icon-btn" onClick={() => onDeleteSubtask(st.id)} style={{ background: "none", border: "none", color: COLORS.textDim, display: "flex", padding: 4 }}>
+                    <XIcon size={13} />
+                  </button>
+                </div>
+              );
+            })}
+            <button
+              onClick={onAddSubtask}
+              style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: COLORS.textMuted, fontSize: 12, padding: "10px 14px", width: "100%", fontFamily: "'DM Sans', sans-serif", cursor: "pointer" }}
+            >
+              <PlusIcon size={13} />
+              Add task to block
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Block Modal ───────────────────────────────────────────────────────────────
+function BlockModal({ block, setBlock, onSave, onDelete, onClose, isEdit }) {
+  const update = (k, v) => setBlock(p => ({ ...p, [k]: v }));
+  return (
+    <div className="modal-bg" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 100, display: "flex", alignItems: "flex-end" }}
+      onClick={onClose}>
+      <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: "24px 24px 0 0", padding: "16px 20px 40px", width: "100%", maxWidth: 430, margin: "0 auto" }}>
+        <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.border, margin: "0 auto 20px" }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ color: COLORS.accent }}><BlockIcon size={16} /></span>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 20, fontWeight: 700 }}>{isEdit ? "Edit Block" : "New Block"}</h2>
+          </div>
+          <button onClick={onClose} style={{ background: COLORS.card, border: "none", borderRadius: 10, padding: 8, color: COLORS.textMuted, display: "flex" }}>
+            <XIcon size={14} />
+          </button>
+        </div>
+        <p style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 16 }}>A block groups related tasks together.</p>
+        <input
+          value={block.title}
+          onChange={e => update("title", e.target.value)}
+          placeholder="Block name (e.g. Morning Routine)"
+          style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "12px 14px", color: COLORS.text, fontSize: 14, marginBottom: 12 }}
+        />
+        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <div style={{ flex: 1 }}>
+            <label style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 5, display: "block" }}>Start Time</label>
+            <input type="time" value={block.time} onChange={e => update("time", e.target.value)}
+              style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "10px 12px", color: COLORS.text, fontSize: 14 }} />
+          </div>
+        </div>
+        <div style={{ marginBottom: 16 }}>
+          <label style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 8, display: "block" }}>Category</label>
+          <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+            {Object.entries(CATEGORIES).map(([key, cat]) => (
+              <button key={key} onClick={() => update("category", key)} style={{
+                background: block.category === key ? `${cat.color}22` : COLORS.card,
+                border: `1.5px solid ${block.category === key ? cat.color : COLORS.border}`,
+                borderRadius: 10, padding: "7px 12px", fontSize: 12, fontWeight: 600,
+                color: block.category === key ? cat.color : COLORS.textMuted, fontFamily: "'DM Sans', sans-serif",
+              }}>{cat.label}</button>
+            ))}
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {isEdit && onDelete && (
+            <button onClick={onDelete} style={{ padding: "13px 15px", borderRadius: 13, border: "none", background: `${COLORS.danger}18`, color: COLORS.danger, display: "flex" }}>
+              <TrashIcon />
+            </button>
+          )}
+          <button onClick={onSave} style={{ flex: 1, padding: "13px", borderRadius: 13, border: "none", background: COLORS.accent, color: COLORS.bg, fontWeight: 700, fontSize: 15, fontFamily: "'DM Sans', sans-serif" }}>
+            {isEdit ? "Save Block" : "Create Block"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Add Subtask Modal ─────────────────────────────────────────────────────────
+function AddSubtaskModal({ onSave, onClose, blockTime }) {
+  const [newT, setNewT] = useState({ title: "", time: blockTime, duration: 30, category: "personal" });
+  const update = (k, v) => setNewT(p => ({ ...p, [k]: v }));
+
+  function handleSave() {
+    if (!newT.title.trim()) return;
+    onSave(newT);
+  }
+
+  return (
+    <div className="modal-bg" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 100, display: "flex", alignItems: "flex-end" }}
+      onClick={onClose}>
+      <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: "24px 24px 0 0", padding: "16px 20px 40px", width: "100%", maxWidth: 430, margin: "0 auto" }}>
+        <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.border, margin: "0 auto 20px" }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 19, fontWeight: 700 }}>Add Task to Block</h2>
+          <button onClick={onClose} style={{ background: COLORS.card, border: "none", borderRadius: 10, padding: 8, color: COLORS.textMuted, display: "flex" }}>
+            <XIcon size={14} />
+          </button>
+        </div>
+        <input
+          value={newT.title}
+          onChange={e => update("title", e.target.value)}
+          placeholder="Task name"
+          autoFocus
+          style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "12px 14px", color: COLORS.text, fontSize: 14, marginBottom: 12 }}
+        />
+        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <div style={{ flex: 1 }}>
+            <label style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 5, display: "block" }}>Time</label>
+            <input type="time" value={newT.time} onChange={e => update("time", e.target.value)}
+              style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "10px 12px", color: COLORS.text, fontSize: 14 }} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <label style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 5, display: "block" }}>Duration (min)</label>
+            <input type="number" value={newT.duration} min={5} step={5} onChange={e => update("duration", Number(e.target.value))}
+              style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "10px 12px", color: COLORS.text, fontSize: 14 }} />
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginBottom: 16 }}>
+          {Object.entries(CATEGORIES).map(([key, cat]) => (
+            <button key={key} onClick={() => update("category", key)} style={{
+              background: newT.category === key ? `${cat.color}22` : COLORS.card,
+              border: `1.5px solid ${newT.category === key ? cat.color : COLORS.border}`,
+              borderRadius: 10, padding: "7px 12px", fontSize: 12, fontWeight: 600,
+              color: newT.category === key ? cat.color : COLORS.textMuted, fontFamily: "'DM Sans', sans-serif",
+            }}>{cat.label}</button>
+          ))}
+        </div>
+        <button onClick={handleSave} style={{ width: "100%", padding: "13px", borderRadius: 13, border: "none", background: COLORS.accent, color: COLORS.bg, fontWeight: 700, fontSize: 15, fontFamily: "'DM Sans', sans-serif" }}>
+          Add Task
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Task Modal ────────────────────────────────────────────────────────────────
+function TaskModal({ task, setTask, onSave, onDelete, onClose, isEdit }) {
+  const update = (k, v) => setTask(p => ({ ...p, [k]: v }));
+  function toggleDay(d) { setTask(p => ({ ...p, days: p.days.includes(d) ? p.days.filter(x => x !== d) : [...p.days, d] })); }
+
+  return (
+    <div className="modal-bg" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 100, display: "flex", alignItems: "flex-end" }}
+      onClick={onClose}>
+      <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: "24px 24px 0 0", padding: "16px 20px 40px", width: "100%", maxWidth: 430, margin: "0 auto" }}>
+        <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.border, margin: "0 auto 20px" }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 20, fontWeight: 700 }}>{isEdit ? "Edit Task" : "New Task"}</h2>
+          <button onClick={onClose} style={{ background: COLORS.card, border: "none", borderRadius: 10, padding: 8, color: COLORS.textMuted, display: "flex" }}>
+            <XIcon size={14} />
+          </button>
+        </div>
+        <input value={task.title} onChange={e => update("title", e.target.value)} placeholder="Task name"
+          style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "12px 14px", color: COLORS.text, fontSize: 14, marginBottom: 12 }} />
+        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <div style={{ flex: 1 }}>
+            <label style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 5, display: "block" }}>Time</label>
+            <input type="time" value={task.time} onChange={e => update("time", e.target.value)}
+              style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "10px 12px", color: COLORS.text, fontSize: 14 }} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <label style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 5, display: "block" }}>Duration (min)</label>
+            <input type="number" value={task.duration} min={5} step={5} onChange={e => update("duration", Number(e.target.value))}
+              style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "10px 12px", color: COLORS.text, fontSize: 14 }} />
+          </div>
+        </div>
+        <div style={{ marginBottom: 12 }}>
+          <label style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 8, display: "block" }}>Category</label>
+          <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+            {Object.entries(CATEGORIES).map(([key, cat]) => (
+              <button key={key} onClick={() => update("category", key)} style={{
+                background: task.category === key ? `${cat.color}22` : COLORS.card,
+                border: `1.5px solid ${task.category === key ? cat.color : COLORS.border}`,
+                borderRadius: 10, padding: "7px 12px", fontSize: 12, fontWeight: 600,
+                color: task.category === key ? cat.color : COLORS.textMuted, fontFamily: "'DM Sans', sans-serif",
+              }}>{cat.label}</button>
+            ))}
+          </div>
+        </div>
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <label style={{ fontSize: 13, color: COLORS.text, fontWeight: 500 }}>Repeat</label>
+            <div onClick={() => update("recurring", !task.recurring)} style={{ width: 44, height: 26, borderRadius: 13, background: task.recurring ? COLORS.accent : COLORS.card, border: `1.5px solid ${task.recurring ? COLORS.accent : COLORS.border}`, position: "relative", cursor: "pointer", transition: "background 0.2s" }}>
+              <div style={{ position: "absolute", top: 3, left: task.recurring ? 21 : 3, width: 18, height: 18, borderRadius: "50%", background: task.recurring ? COLORS.bg : COLORS.textMuted, transition: "left 0.2s" }} />
+            </div>
+          </div>
+          {task.recurring && (
+            <div style={{ display: "flex", gap: 5 }}>
+              {DAYS.map((d, i) => (
+                <div key={i} onClick={() => toggleDay(i)} style={{ flex: 1, textAlign: "center", padding: "6px 0", borderRadius: 8, background: task.days.includes(i) ? COLORS.accent : COLORS.card, color: task.days.includes(i) ? COLORS.bg : COLORS.textMuted, fontSize: 10, fontWeight: 600, cursor: "pointer", border: `1px solid ${task.days.includes(i) ? COLORS.accent : COLORS.border}` }}>{d}</div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {isEdit && onDelete && (
+            <button onClick={onDelete} style={{ padding: "13px 15px", borderRadius: 13, border: "none", background: `${COLORS.danger}18`, color: COLORS.danger, display: "flex" }}>
+              <TrashIcon />
+            </button>
+          )}
+          <button onClick={onSave} style={{ flex: 1, padding: "13px", borderRadius: 13, border: "none", background: COLORS.accent, color: COLORS.bg, fontWeight: 700, fontSize: 15, fontFamily: "'DM Sans', sans-serif" }}>
+            {isEdit ? "Save changes" : "Add task"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Presets View ──────────────────────────────────────────────────────────────
+function PresetsView({ allPresets, activePreset, onApply, onDetail, onNew, onEdit, onDelete }) {
+  const builtIn = allPresets.filter(p => p.builtIn);
+  const custom = allPresets.filter(p => !p.builtIn);
+  return (
+    <div>
+      <p style={{ fontSize: 11, color: COLORS.textMuted, letterSpacing: "0.07em", textTransform: "uppercase", marginBottom: 10 }}>Built-in</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 28 }}>
+        {builtIn.map((p, i) => <PresetCard key={p.id} preset={p} active={activePreset?.id === p.id} onApply={() => onApply(p)} onDetail={() => onDetail(p)} delay={i} />)}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+        <p style={{ fontSize: 11, color: COLORS.textMuted, letterSpacing: "0.07em", textTransform: "uppercase" }}>My Routines</p>
+        <button onClick={onNew} style={{ display: "flex", alignItems: "center", gap: 5, background: COLORS.accentDim, border: `1px solid ${COLORS.accent}`, borderRadius: 10, padding: "5px 10px", color: COLORS.accent, fontSize: 12, fontWeight: 600, fontFamily: "'DM Sans', sans-serif" }}>
+          <PlusIcon size={12} /> New preset
+        </button>
+      </div>
+      {custom.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "32px 0", border: `1.5px dashed ${COLORS.border}`, borderRadius: 16 }}>
+          <p style={{ fontSize: 13, color: COLORS.textMuted }}>No custom routines yet</p>
+          <p style={{ fontSize: 12, color: COLORS.textDim, marginTop: 4 }}>Tap "New preset" to create one.</p>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {custom.map((p, i) => <PresetCard key={p.id} preset={p} active={activePreset?.id === p.id} onApply={() => onApply(p)} onDetail={() => onDetail(p)} onEdit={() => onEdit(p)} onDelete={() => onDelete(p.id)} delay={i} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PresetCard({ preset, active, onApply, onDetail, onEdit, onDelete, delay = 0 }) {
+  return (
+    <div className={`fade-in s${Math.min(delay + 1, 6)} preset-card`} onClick={onDetail} style={{ background: COLORS.card, borderRadius: 16, padding: "14px 16px", display: "flex", alignItems: "center", gap: 14, border: `1.5px solid ${active ? preset.color : COLORS.border}` }}>
+      <div style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0, background: `${preset.color}18`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>
+        {preset.emoji || "✦"}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 3 }}>
+          <p style={{ fontSize: 14, fontWeight: 600, color: COLORS.text }}>{preset.name}</p>
+          {active && <span style={{ fontSize: 10, color: preset.color, background: `${preset.color}18`, padding: "2px 7px", borderRadius: 6, fontWeight: 700 }}>Active</span>}
+        </div>
+        <p style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{preset.description}</p>
+        <p style={{ fontSize: 11, color: COLORS.textDim }}>{preset.tasks.length} tasks</p>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end", flexShrink: 0 }}>
+        <button onClick={e => { e.stopPropagation(); onApply(); }} style={{ background: active ? `${preset.color}22` : COLORS.accent, color: active ? preset.color : COLORS.bg, border: "none", borderRadius: 10, padding: "6px 12px", fontSize: 12, fontWeight: 700, fontFamily: "'DM Sans', sans-serif" }}>
+          {active ? "Active" : "Use"}
+        </button>
+        {onEdit && (
+          <div style={{ display: "flex", gap: 4 }}>
+            <button className="icon-btn" onClick={e => { e.stopPropagation(); onEdit(); }} style={{ background: COLORS.surface, border: "none", borderRadius: 8, padding: 6, color: COLORS.textMuted, display: "flex" }}>
+              <EditIcon />
+            </button>
+            <button className="icon-btn" onClick={e => { e.stopPropagation(); onDelete(); }} style={{ background: COLORS.surface, border: "none", borderRadius: 8, padding: 6, color: COLORS.danger, display: "flex" }}>
+              <TrashIcon />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Preset Picker Modal ───────────────────────────────────────────────────────
+function PresetPickerModal({ presets, activePreset, onApply, onDetail, onClose, onClear }) {
+  return (
+    <div className="modal-bg" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 100, display: "flex", alignItems: "flex-end" }}
+      onClick={onClose}>
+      <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: "24px 24px 0 0", padding: "16px 20px 40px", width: "100%", maxWidth: 430, margin: "0 auto", maxHeight: "80vh", overflowY: "auto" }}>
+        <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.border, margin: "0 auto 20px" }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 19, fontWeight: 700 }}>Switch Routine</h2>
+          <button onClick={onClose} style={{ background: COLORS.card, border: "none", borderRadius: 10, padding: 8, color: COLORS.textMuted, display: "flex" }}>
+            <XIcon size={14} />
+          </button>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+          {presets.map(p => (
+            <div key={p.id} onClick={() => onDetail(p)} style={{ background: activePreset?.id === p.id ? `${p.color}14` : COLORS.card, borderRadius: 14, padding: "12px 14px", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", border: `1.5px solid ${activePreset?.id === p.id ? p.color : COLORS.border}` }}>
+              <span style={{ fontSize: 20 }}>{p.emoji || "✦"}</span>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontSize: 14, fontWeight: 600, color: COLORS.text }}>{p.name}</p>
+                <p style={{ fontSize: 11, color: COLORS.textMuted }}>{p.tasks.length} tasks · {p.description}</p>
+              </div>
+              {activePreset?.id === p.id
+                ? <span style={{ fontSize: 11, color: p.color, fontWeight: 700 }}>✓ ON</span>
+                : <button onClick={e => { e.stopPropagation(); onApply(p); }} style={{ background: COLORS.accent, color: COLORS.bg, border: "none", borderRadius: 8, padding: "5px 10px", fontSize: 12, fontWeight: 700, fontFamily: "'DM Sans', sans-serif" }}>Use</button>
+              }
+            </div>
+          ))}
+        </div>
+        {onClear && (
+          <button onClick={onClear} style={{ width: "100%", marginTop: 16, padding: "12px", background: "none", border: `1.5px solid ${COLORS.border}`, borderRadius: 13, color: COLORS.textMuted, fontSize: 13, fontFamily: "'DM Sans', sans-serif" }}>
+            Clear current routine
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Preset Detail Modal ───────────────────────────────────────────────────────
+function PresetDetailModal({ preset, onApply, onClose }) {
+  return (
+    <div className="modal-bg" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 100, display: "flex", alignItems: "flex-end" }}
+      onClick={onClose}>
+      <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: "24px 24px 0 0", padding: "16px 20px 40px", width: "100%", maxWidth: 430, margin: "0 auto", maxHeight: "85vh", overflowY: "auto" }}>
+        <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.border, margin: "0 auto 20px" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
+          <div style={{ width: 56, height: 56, borderRadius: 18, background: `${preset.color}18`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}>
+            {preset.emoji}
+          </div>
+          <div>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 22, fontWeight: 800 }}>{preset.name}</h2>
+            <p style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 2 }}>{preset.description}</p>
+          </div>
+        </div>
+        <p style={{ fontSize: 11, color: COLORS.textMuted, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 10 }}>Tasks</p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 7, marginBottom: 24 }}>
+          {preset.tasks.map((t, i) => {
+            const cat = CATEGORIES[t.category] || CATEGORIES.personal;
+            return (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, background: COLORS.card, borderRadius: 12, padding: "10px 14px" }}>
+                <span style={{ fontSize: 12, color: COLORS.textMuted, width: 40, flexShrink: 0 }}>{t.time}</span>
+                <p style={{ flex: 1, fontSize: 13, fontWeight: 500, color: COLORS.text }}>{t.title}</p>
+                <span style={{ fontSize: 11, color: COLORS.textMuted }}>{formatDuration(t.duration)}</span>
+                <span style={{ fontSize: 10, color: cat.color, background: `${cat.color}18`, padding: "2px 6px", borderRadius: 6 }}>{cat.label}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button onClick={onClose} style={{ flex: 1, padding: "13px", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 13, color: COLORS.textMuted, fontSize: 14, fontFamily: "'DM Sans', sans-serif" }}>Back</button>
+          <button onClick={onApply} style={{ flex: 2, padding: "13px", background: COLORS.accent, border: "none", borderRadius: 13, color: COLORS.bg, fontWeight: 700, fontSize: 15, fontFamily: "'DM Sans', sans-serif" }}>Apply Routine</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Preset Builder Modal ──────────────────────────────────────────────────────
+const EMOJIS = ["🏥","📚","🌿","💤","💪","☕","🌟","🧘","📝","🗓","🏃","🎨","🍎","⚡","🎯"];
+const PRESET_COLORS = ["#7B8FF5","#F5A057","#C8F55A","#7BD4F5","#F57BB3","#B07BF5","#F5D157","#57F5A0"];
+
+function PresetBuilderModal({ initial, onSave, onClose }) {
+  const [name, setName] = useState(initial?.name || "");
+  const [emoji, setEmoji] = useState(initial?.emoji || "🌟");
+  const [description, setDescription] = useState(initial?.description || "");
+  const [color, setColor] = useState(initial?.color || PRESET_COLORS[0]);
+  const [ptasks, setPtasks] = useState(initial?.tasks || []);
+  const [addingTask, setAddingTask] = useState(false);
+  const [newT, setNewT] = useState({ title: "", time: "08:00", duration: 30, category: "personal" });
+
+  function addTask() {
+    if (!newT.title.trim()) return;
+    setPtasks(p => [...p, { ...newT }].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)));
+    setNewT({ title: "", time: "08:00", duration: 30, category: "personal" });
+    setAddingTask(false);
+  }
+
+  function removeTask(i) { setPtasks(p => p.filter((_, idx) => idx !== i)); }
+
+  return (
+    <div className="modal-bg" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 100, display: "flex", alignItems: "flex-end" }}
+      onClick={onClose}>
+      <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ background: COLORS.surface, borderRadius: "24px 24px 0 0", padding: "16px 20px 40px", width: "100%", maxWidth: 430, margin: "0 auto", maxHeight: "90vh", overflowY: "auto" }}>
+        <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.border, margin: "0 auto 20px" }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <h2 style={{ fontFamily: "'Syne', sans-serif", fontSize: 20, fontWeight: 700 }}>{initial ? "Edit Preset" : "New Preset"}</h2>
+          <button onClick={onClose} style={{ background: COLORS.card, border: "none", borderRadius: 10, padding: 8, color: COLORS.textMuted, display: "flex" }}>
+            <XIcon size={14} />
+          </button>
+        </div>
+        <div style={{ marginBottom: 14 }}>
+          <label style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 8, display: "block" }}>Icon</label>
+          <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+            {EMOJIS.map(e => (
+              <div key={e} onClick={() => setEmoji(e)} style={{ width: 36, height: 36, borderRadius: 10, background: emoji === e ? COLORS.accentDim : COLORS.card, border: `1.5px solid ${emoji === e ? COLORS.accent : COLORS.border}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, cursor: "pointer" }}>
+                {e}
+              </div>
+            ))}
+          </div>
+        </div>
+        <input value={name} onChange={e => setName(e.target.value)} placeholder="Preset name"
+          style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "12px 14px", color: COLORS.text, fontSize: 14, marginBottom: 10 }} />
+        <input value={description} onChange={e => setDescription(e.target.value)} placeholder="Short description"
+          style={{ width: "100%", background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 12, padding: "12px 14px", color: COLORS.text, fontSize: 14, marginBottom: 14 }} />
+        <div style={{ marginBottom: 16 }}>
+          <label style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 8, display: "block" }}>Color</label>
+          <div style={{ display: "flex", gap: 9 }}>
+            {PRESET_COLORS.map(c => (
+              <div key={c} onClick={() => setColor(c)} style={{ width: 28, height: 28, borderRadius: "50%", background: c, border: `3px solid ${color === c ? COLORS.text : "transparent"}`, cursor: "pointer", transition: "border 0.15s" }} />
+            ))}
+          </div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <label style={{ fontSize: 11, color: COLORS.textMuted, letterSpacing: "0.05em", textTransform: "uppercase" }}>Tasks</label>
+          <button onClick={() => setAddingTask(true)} style={{ display: "flex", alignItems: "center", gap: 5, background: COLORS.accentDim, border: `1px solid ${COLORS.accent}`, borderRadius: 10, padding: "5px 10px", color: COLORS.accent, fontSize: 12, fontWeight: 600, fontFamily: "'DM Sans', sans-serif" }}>
+            <PlusIcon size={11} /> Add
+          </button>
+        </div>
+        {addingTask && (
+          <div style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: 14, padding: 14, marginBottom: 12 }}>
+            <input value={newT.title} onChange={e => setNewT(p => ({ ...p, title: e.target.value }))} placeholder="Task name"
+              style={{ width: "100%", background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "10px 12px", color: COLORS.text, fontSize: 13, marginBottom: 10 }} autoFocus />
+            <div style={{ display: "flex", gap: 7, marginBottom: 8 }}>
+              <input type="time" value={newT.time} onChange={e => setNewT(p => ({ ...p, time: e.target.value }))}
+                style={{ flex: 1, background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "8px 10px", color: COLORS.text, fontSize: 13 }} />
+              <input type="number" value={newT.duration} min={5} step={5} onChange={e => setNewT(p => ({ ...p, duration: Number(e.target.value) }))}
+                style={{ width: 80, background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "8px 10px", color: COLORS.text, fontSize: 13 }} />
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+              {Object.entries(CATEGORIES).map(([key, cat]) => (
+                <button key={key} onClick={() => setNewT(p => ({ ...p, category: key }))} style={{
+                  background: newT.category === key ? `${cat.color}22` : COLORS.surface,
+                  border: `1.5px solid ${newT.category === key ? cat.color : COLORS.border}`,
+                  borderRadius: 8, padding: "5px 10px", fontSize: 11, fontWeight: 600,
+                  color: newT.category === key ? cat.color : COLORS.textMuted, fontFamily: "'DM Sans', sans-serif",
+                }}>{cat.label}</button>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 7 }}>
+              <button onClick={() => setAddingTask(false)} style={{ flex: 1, padding: "9px", background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 10, color: COLORS.textMuted, fontSize: 13, fontFamily: "'DM Sans', sans-serif" }}>Cancel</button>
+              <button onClick={addTask} style={{ flex: 1, padding: "9px", background: COLORS.accent, border: "none", borderRadius: 10, color: COLORS.bg, fontWeight: 700, fontSize: 13, fontFamily: "'DM Sans', sans-serif" }}>Add</button>
+            </div>
+          </div>
+        )}
+        <div style={{ display: "flex", flexDirection: "column", gap: 7, marginBottom: 20 }}>
+          {ptasks.map((t, i) => {
+            const cat = CATEGORIES[t.category] || CATEGORIES.personal;
+            return (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, background: COLORS.card, borderRadius: 12, padding: "10px 14px" }}>
+                <span style={{ fontSize: 11, color: COLORS.textMuted, width: 38, flexShrink: 0 }}>{t.time}</span>
+                <p style={{ flex: 1, fontSize: 13, fontWeight: 500, color: COLORS.text }}>{t.title}</p>
+                <span style={{ fontSize: 11, color: COLORS.textMuted }}>{formatDuration(t.duration)}</span>
+                <button className="icon-btn" onClick={() => removeTask(i)} style={{ background: "none", border: "none", color: COLORS.textDim, display: "flex", padding: 4 }}>
+                  <XIcon size={13} />
+                </button>
+              </div>
+            );
+          })}
+          {ptasks.length === 0 && !addingTask && (
+            <div style={{ textAlign: "center", padding: "20px", border: `1.5px dashed ${COLORS.border}`, borderRadius: 12 }}>
+              <p style={{ fontSize: 13, color: COLORS.textMuted }}>No tasks yet — tap Add</p>
+            </div>
+          )}
+        </div>
+        <button onClick={() => name.trim() && onSave({ ...(initial || {}), name, emoji, description, color, tasks: ptasks })}
+          style={{ width: "100%", padding: "13px", borderRadius: 13, border: "none", background: name.trim() ? COLORS.accent : COLORS.border, color: name.trim() ? COLORS.bg : COLORS.textMuted, fontWeight: 700, fontSize: 15, fontFamily: "'DM Sans', sans-serif" }}>
+          Save preset
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Calendar View ─────────────────────────────────────────────────────────────
+function CalendarView({ tasks, calView, selectedDate, setSelectedDate, today, openEdit }) {
+  const [viewMonth, setViewMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+
+  if (calView === "week") {
+    const startOfWeek = new Date(selectedDate);
+    startOfWeek.setDate(selectedDate.getDate() - selectedDate.getDay());
+    const weekDays = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(startOfWeek);
+      d.setDate(startOfWeek.getDate() + i);
+      return d;
+    });
+    const selTasks = tasks.filter(t => !t.recurring || t.days.includes(selectedDate.getDay())).sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+
+    return (
+      <div>
+        <div style={{ display: "flex", gap: 4, marginBottom: 20 }}>
+          {weekDays.map((d, i) => {
+            const isToday = d.toDateString() === today.toDateString();
+            const isSel = d.toDateString() === selectedDate.toDateString();
+            const hasTasks = tasks.some(t => !t.recurring || t.days.includes(d.getDay()));
+            return (
+              <div key={i} onClick={() => setSelectedDate(new Date(d))} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "8px 0", borderRadius: 12, background: isSel ? COLORS.accent : isToday ? COLORS.accentDim : "none", cursor: "pointer" }}>
+                <span style={{ fontSize: 10, color: isSel ? COLORS.bg : COLORS.textMuted, fontWeight: 600 }}>{DAYS[d.getDay()]}</span>
+                <span style={{ fontSize: 16, fontWeight: 700, fontFamily: "'Syne', sans-serif", color: isSel ? COLORS.bg : isToday ? COLORS.accent : COLORS.text }}>{d.getDate()}</span>
+                {hasTasks && <div style={{ width: 4, height: 4, borderRadius: 2, background: isSel ? COLORS.bg : COLORS.accent }} />}
+              </div>
+            );
+          })}
+        </div>
+        <p style={{ fontSize: 12, color: COLORS.textMuted, marginBottom: 12, letterSpacing: "0.04em" }}>
+          {DAYS[selectedDate.getDay()]}, {MONTHS[selectedDate.getMonth()]} {selectedDate.getDate()}
+        </p>
+        {selTasks.map(task => {
+          const cat = CATEGORIES[task.category] || CATEGORIES.personal;
+          return (
+            <div key={task.id} onClick={() => openEdit(task)} style={{ background: COLORS.card, borderRadius: 14, padding: "12px 14px", marginBottom: 8, display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }}>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontSize: 14, fontWeight: 500, color: COLORS.text, textDecoration: task.done ? "line-through" : "none" }}>{task.title}</p>
+                <p style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>{task.time} · {formatDuration(task.duration)}</p>
+              </div>
+              <div style={{ width: 7, height: 7, borderRadius: "50%", background: cat.color }} />
+            </div>
+          );
+        })}
+        {selTasks.length === 0 && <div style={{ textAlign: "center", padding: "40px 0", color: COLORS.textDim, fontSize: 13 }}>No tasks for this day</div>}
+      </div>
+    );
+  }
+
+  const year = viewMonth.getFullYear(), month = viewMonth.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = Array.from({ length: firstDay + daysInMonth }, (_, i) => i < firstDay ? null : i - firstDay + 1);
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+        <button onClick={() => setViewMonth(new Date(year, month - 1, 1))} style={{ background: COLORS.card, border: "none", borderRadius: 10, padding: "8px 12px", color: COLORS.textMuted, fontSize: 16, cursor: "pointer" }}>‹</button>
+        <span style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 17 }}>{MONTHS[month]} {year}</span>
+        <button onClick={() => setViewMonth(new Date(year, month + 1, 1))} style={{ background: COLORS.card, border: "none", borderRadius: 10, padding: "8px 12px", color: COLORS.textMuted, fontSize: 16, cursor: "pointer" }}>›</button>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2, marginBottom: 8 }}>
+        {DAYS.map(d => <div key={d} style={{ textAlign: "center", fontSize: 11, color: COLORS.textMuted, padding: "4px 0", fontWeight: 600 }}>{d}</div>)}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2 }}>
+        {cells.map((day, i) => {
+          if (!day) return <div key={i} />;
+          const d = new Date(year, month, day);
+          const isToday = d.toDateString() === new Date().toDateString();
+          const isSel = d.toDateString() === selectedDate.toDateString();
+          const hasTasks = tasks.some(t => !t.recurring || t.days.includes(d.getDay()));
+          return (
+            <div key={i} onClick={() => setSelectedDate(d)} style={{ textAlign: "center", padding: "8px 0", borderRadius: 10, background: isSel ? COLORS.accent : isToday ? COLORS.accentDim : "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+              <span style={{ fontSize: 14, fontWeight: isToday || isSel ? 700 : 400, color: isSel ? COLORS.bg : isToday ? COLORS.accent : COLORS.text }}>{day}</span>
+              {hasTasks && <div style={{ width: 4, height: 4, borderRadius: 2, background: isSel ? COLORS.bg : COLORS.accent }} />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
